@@ -1,0 +1,30 @@
+services:
+  pybossa-server:
+    networks:
+      - postgres
+    env_file:
+      - ./docker/config/env/.env.dev
+
+  pybossa-worker:
+    networks:
+      - postgres
+    env_file:
+      - ./docker/config/env/.env.dev
+
+  pybossa-scheduler:
+    networks:
+      - postgres
+    env_file:
+      - ./docker/config/env/.env.dev
+  
+  webserver:
+    env_file:
+      - ./docker/config/env/.env.dev
+  
+  proxy:
+    env_file:
+      - ./docker/config/env/.env.dev
+    environment:
+      - NGINX_ENVSUBST_TEMPLATE_SUFFIX=.template.dev
+  
+  

@@ -1,0 +1,36 @@
+upstream backend {
+        server ${HOST_DEV}:5000;
+        # server ${HOST_BACKEND}:80;
+    }
+
+upstream pgadmin4 {
+        server ${HOST_PGADMIN}:8080;
+}
+
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${HOST_NAME} www.${HOST_NAME};
+
+    location /pgadmin4/ {
+        proxy_set_header X-Script-Name /pgadmin4;
+        proxy_set_header X-Scheme $scheme;
+        proxy_set_header Host $host;
+        # proxy_pass http://${HOST_PGADMIN}:80/;
+        proxy_pass http://pgadmin4;
+        proxy_redirect off;
+    }
+
+    location / {
+        proxy_pass http://backend;
+        proxy_buffering     off;
+        proxy_set_header    X-Real-IP           $remote_addr;
+        proxy_set_header    X-Forwarded-For     $proxy_add_x_forwarded_for;
+        proxy_set_header    X-Forwarded-Proto   $scheme;
+        proxy_set_header    Host                $host;
+        proxy_set_header    X-Forwarded-Host    $host;
+        proxy_set_header    X-Forwarded-Port    $server_port;
+    }
+}
+

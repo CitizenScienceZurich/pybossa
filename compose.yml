@@ -1,0 +1,221 @@
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:latest
+    volumes:
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d
+      - ./docker/postgres/pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/pgbackup:/var/lib/postgresql/backup
+      - ./docker/config/postgresql/postgresql.conf:/etc/postgresql/postgresql.conf
+      - ./docker/config/postgresql/pg_hba.conf:/etc/postgresql/pg_hba.conf
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_pw
+      PYBOSSA_PASSWORD_FILE: /run/secrets/pybossa_pw
+    restart: always
+    secrets:
+      - postgres_pw
+      - pybossa_pw
+    healthcheck:
+      test: ["CMD", "pg_isready"]
+      interval: 5s
+      timeout: 10s
+      retries: 3
+    networks:
+      - postgres
+    
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    volumes:
+      - ./docker/config/pgadmin/servers.json:/pgadmin4/servers.json
+    environment:
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/pgadmin_pw
+      PGADMIN_LISTEN_PORT: 8080
+    restart: always
+    secrets:
+      - pgadmin_pw
+    networks:
+      - postgres
+    env_file:
+      - ./docker/config/env/.env.pgadmin
+
+  redis-master:
+    container_name: redis-master
+    image: redis:latest
+    restart: always
+    networks:
+      - redis
+  
+  redis-replica:
+    container_name: redis-replica
+    restart: always
+    image: redis:replica
+    build: 
+      context: ./
+      dockerfile: ./docker/redis/Dockerfile
+      target: redis-replica
+    depends_on:
+      - redis-master
+    networks:
+      - redis
+
+  redis-sentinel:
+    container_name: redis-sentinel
+    image: redis:sentinel
+    restart: always
+    build: 
+      context: ./
+      dockerfile: ./docker/redis/Dockerfile
+      target: redis-sentinel
+    depends_on:
+      - redis-master
+      - redis-replica
+    networks:
+      - redis
+  
+  pybossa-server:
+    container_name: pybossa-server
+    restart: unless-stopped
+    image: pybossa:server-dev
+    volumes:
+      - ./uploads:/app/uploads
+      - ./pybossa:/app/pybossa/pybossa
+      - static-files:/app/pybossa/pybossa/themes/default/static
+      - uwsgi-socket:/tmp/
+    build: 
+      context: ./
+      dockerfile: ./docker/pybossa/Dockerfile
+      target: pybossa-server-dev
+    networks:
+      - postgres
+      - redis
+      - backend
+    depends_on:
+      - postgres
+      - redis-master
+      - redis-replica
+      - redis-sentinel
+      - pybossa-scheduler
+      - pybossa-worker
+    # depends_on:
+    #   postgres:
+    #     condition: service_healthy
+    #   redis-master:
+    #     condition: service_started
+    #   redis-replica:
+    #     condition: service_started
+    #   redis-sentinel: 
+    #     condition: service_started
+    #   pybossa-scheduler: 
+    #     condition: service_started
+    env_file:
+      - ./docker/config/env/.env.secrets
+      - ./docker/config/env/.env.mail
+  
+  pybossa-worker:
+    container_name: pybossa-worker
+    restart: unless-stopped
+    image: pybossa:worker
+    build: 
+      context: ./
+      dockerfile: ./docker/pybossa/Dockerfile
+      target: pybossa-worker
+    networks:
+      - postgres
+      - redis
+      - backend
+    # depends_on:
+    #   - postgres
+    #   - redis-master
+    #   - redis-replica
+    #   - redis-sentinel
+    #   - pybossa-scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-master:
+        condition: service_started
+      redis-replica:
+        condition: service_started
+      redis-sentinel: 
+        condition: service_started
+      pybossa-scheduler: 
+        condition: service_started
+    env_file:
+      - ./docker/config/env/.env.secrets
+      - ./docker/config/env/.env.mail
+  
+  pybossa-scheduler:
+    container_name: pybossa-scheduler
+    restart: unless-stopped
+    image: pybossa:scheduler
+    build: 
+      context: ./
+      dockerfile: ./docker/pybossa/Dockerfile
+      target: pybossa-scheduler
+    networks:
+      - postgres
+      - redis
+      - backend
+    depends_on:
+      - postgres
+      - redis-master
+      - redis-replica
+      - redis-sentinel
+    env_file:
+      - ./docker/config/env/.env.secrets
+      - ./docker/config/env/.env.mail
+
+  webserver:
+    container_name: webserver
+    image: nginx:latest
+    restart: always
+    volumes:
+      - ./docker/config/nginx/templates:/etc/nginx/templates
+      - ./docker/config/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - uwsgi-socket:/app/uwsgi/:ro
+      - static-files:/app/static:ro
+    depends_on:
+      - pybossa-server
+      - pybossa-worker
+      - pybossa-scheduler
+    networks:
+      - backend
+
+  proxy:
+    container_name: proxy
+    image: nginx:latest
+    restart: always
+    networks:
+      - backend
+      - postgres
+    volumes:
+      - ./docker/config/proxy/templates:/etc/nginx/templates
+      - ./docker/config/proxy/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - webserver
+      - pgadmin
+    ports:
+      - "80:80"
+
+networks:  
+  redis:
+  backend:
+  postgres:
+  
+volumes:
+  static-files:
+  uwsgi-socket:
+
+secrets:
+  postgres_pw:
+    file: ./docker/config/env/secrets/postgres_pw.txt
+  pybossa_pw:
+    file: ./docker/config/env/secrets/pybossa_pw.txt
+  pgadmin_pw:
+    file: ./docker/config/env/secrets/pgadmin_pw.txt
+
+
+

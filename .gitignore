@@ -10,6 +10,7 @@ doc/_build
 *.noseids
 *.swo
 .DS_Store
+**/.DS_Store
 *.coverage
 alembic.ini
 _ga.html

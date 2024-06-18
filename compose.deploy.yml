@@ -1,0 +1,16 @@
+services: 
+  pybossa-server:
+    env_file:
+      - ./docker/config/env/.env.deploy
+
+  pybossa-worker:
+    env_file:
+      - ./docker/config/env/.env.deploy
+
+  pybossa-scheduler:
+    env_file: 
+      - ./docker/config/env/.env.deploy
+
+  webserver:
+    env_file:
+      - ./docker/config/env/.env.deploy
