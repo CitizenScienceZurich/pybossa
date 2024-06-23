@@ -1,23 +1,22 @@
 services:
   pybossa-server:
-    networks:
-      - postgres
+    image: pybossa:server-dev
+    volumes:
+      - ./uploads:/app/pybossa/uploads
+      - ./pybossa:/app/pybossa/pybossa
+      - ./test:/app/pybossa/test
+    build: 
+      context: ./
+      dockerfile: ./docker/pybossa/Dockerfile
+      target: pybossa-server-dev
     env_file:
       - ./docker/config/env/.env.dev
 
   pybossa-worker:
-    networks:
-      - postgres
     env_file:
       - ./docker/config/env/.env.dev
 
   pybossa-scheduler:
-    networks:
-      - postgres
-    env_file:
-      - ./docker/config/env/.env.dev
-  
-  webserver:
     env_file:
       - ./docker/config/env/.env.dev
   
@@ -26,5 +25,7 @@ services:
       - ./docker/config/env/.env.dev
     environment:
       - NGINX_ENVSUBST_TEMPLATE_SUFFIX=.template.dev
+    depends_on:
+      - pybossa-server
   
   

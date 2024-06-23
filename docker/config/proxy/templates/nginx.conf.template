@@ -1,77 +1,26 @@
 upstream backend {
-        server ${HOST_BACKEND}:80;
-    }
-
-upstream frontend {
-        server ${HOST_FRONTEND}:80;
+        server webserver:80;
     }
 
 upstream pgadmin4 {
-        server ${HOST_PGADMIN}:8080;
+        server pgadmin:8080;
 }
 
-# Redirect all traffic to ssl besides certificate requests
+
 server {
     listen 80;
     listen [::]:80;
     server_name ${HOST_NAME} www.${HOST_NAME};
 
-    location ~ /.well-known/acme-challenge {
-        allow all;
-        root /var/www/html;
-    }
-
-    location / {
-            rewrite ^ https://$host$request_uri? permanent;
-    }
-}
-
-# SSL Server Block
-# Remove / Comment for initial startup to prevent error of missing certificates
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2  on;
-    server_name ${HOST_NAME} www.${HOST_NAME};
-
-    server_tokens off;
-
-    ssl_certificate /etc/letsencrypt/live/${HOST_NAME}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${HOST_NAME}/privkey.pem;
-
-    ssl_session_timeout 5m;
-    
-    ssl_buffer_size 8k;
-
-    ssl_session_cache shared:SSL:10m;
-    ssl_dhparam /etc/ssl/certs/dhparam-2048.pem;
-
-    ssl_protocols TLSv1.2;
-    ssl_prefer_server_ciphers on;
-
-    ssl_ciphers ECDH+AESGCM:ECDH+AES256:ECDH+AES128:DH+3DES:!ADH:!AECDH:!MD5;
-
-    ssl_ecdh_curve secp384r1;
-    ssl_session_tickets off;
-
-    ssl_stapling on;
-    ssl_stapling_verify on;
-    resolver 8.8.8.8;
-
     location /pgadmin4/ {
         proxy_set_header X-Script-Name /pgadmin4;
         proxy_set_header X-Scheme $scheme;
         proxy_set_header Host $host;
-        # proxy_pass http://${HOST_PGADMIN}:80/;
         proxy_pass http://pgadmin4;
         proxy_redirect off;
     }
 
-    location /static/img/favicon/manifest.json {
-        return 301 /pybossa$uri;
-    }
-
-    location /pybossa  {
+    location / {
         proxy_pass http://backend;
         proxy_buffering     off;
         proxy_set_header    X-Real-IP           $remote_addr;
@@ -81,18 +30,89 @@ server {
         proxy_set_header    X-Forwarded-Host    $host;
         proxy_set_header    X-Forwarded-Port    $server_port;
     }
-
-     location / {
-        proxy_pass http://frontend;
-        proxy_buffering     off;
-        proxy_set_header    X-Real-IP           $remote_addr;
-        proxy_set_header    X-Forwarded-For     $proxy_add_x_forwarded_for;
-        proxy_set_header    X-Forwarded-Proto   $scheme;
-        proxy_set_header    Host                $host;
-        proxy_set_header    X-Forwarded-Host    $host;
-        proxy_set_header    X-Forwarded-Port    $server_port;
-    }
-
-
 }
+
+
+
+
+# upstream backend {
+#         server webserver:80;
+#     }
+
+# upstream pgadmin4 {
+#         server pgadmin:8080;
+# }
+
+# # Redirect all traffic to ssl besides certificate requests
+# server {
+#     listen 80;
+#     listen [::]:80;
+#     server_name ${HOST_NAME} www.${HOST_NAME};
+
+#     location ~ /.well-known/acme-challenge {
+#         allow all;
+#         root /var/www/html;
+#     }
+
+#     location / {
+#             rewrite ^ https://$host$request_uri? permanent;
+#     }
+# }
+
+# # SSL Server Block
+# # Remove / Comment for initial startup to prevent error of missing certificates
+# server {
+#     listen 443 ssl;
+#     listen [::]:443 ssl;
+#     http2  on;
+#     server_name ${HOST_NAME} www.${HOST_NAME};
+
+#     server_tokens off;
+
+#     ssl_certificate /etc/letsencrypt/live/${HOST_NAME}/fullchain.pem;
+#     ssl_certificate_key /etc/letsencrypt/live/${HOST_NAME}/privkey.pem;
+
+#     ssl_session_timeout 5m;
+    
+#     ssl_buffer_size 8k;
+
+#     ssl_session_cache shared:SSL:10m;
+#     ssl_dhparam /etc/ssl/certs/dhparam-2048.pem;
+
+#     ssl_protocols TLSv1.2;
+#     ssl_prefer_server_ciphers on;
+
+#     ssl_ciphers ECDH+AESGCM:ECDH+AES256:ECDH+AES128:DH+3DES:!ADH:!AECDH:!MD5;
+
+#     ssl_ecdh_curve secp384r1;
+#     ssl_session_tickets off;
+
+#     ssl_stapling on;
+#     ssl_stapling_verify on;
+#     resolver 8.8.8.8;
+
+#     location /pgadmin4/ {
+#         proxy_set_header X-Script-Name /pgadmin4;
+#         proxy_set_header X-Scheme $scheme;
+#         proxy_set_header Host $host;
+#         proxy_pass http://pgadmin4;
+#         proxy_redirect off;
+#     }
+
+#     location /static/img/favicon/manifest.json {
+#         return 301 $uri;
+#     }
+
+#     location /  {
+#         proxy_pass http://backend;
+#         proxy_buffering     off;
+#         proxy_set_header    X-Real-IP           $remote_addr;
+#         proxy_set_header    X-Forwarded-For     $proxy_add_x_forwarded_for;
+#         proxy_set_header    X-Forwarded-Proto   $scheme;
+#         proxy_set_header    Host                $host;
+#         proxy_set_header    X-Forwarded-Host    $host;
+#         proxy_set_header    X-Forwarded-Port    $server_port;
+#     }
+
+# }
 

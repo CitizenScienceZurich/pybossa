@@ -1,5 +1,14 @@
 services: 
   pybossa-server:
+    image: pybossa:server
+    volumes:
+      - ./uploads:/app/pybossa/uploads
+      - static-files:/app/pybossa/pybossa/themes/default/static
+      - uwsgi-socket:/tmp/
+    build: 
+      context: ./
+      dockerfile: ./docker/pybossa/Dockerfile
+      target: pybossa-server
     env_file:
       - ./docker/config/env/.env.deploy
 
@@ -12,5 +21,29 @@ services:
       - ./docker/config/env/.env.deploy
 
   webserver:
+    container_name: webserver
+    image: nginx:latest
+    restart: always
+    volumes:
+      - ./docker/config/nginx/templates:/etc/nginx/templates
+      - ./docker/config/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - uwsgi-socket:/app/uwsgi/:ro
+      - static-files:/app/static:ro
+    depends_on:
+      - pybossa-server
+      - pybossa-worker
+      - pybossa-scheduler
+    networks:
+      - backend
     env_file:
       - ./docker/config/env/.env.deploy
+
+  proxy:
+    env_file:
+      - ./docker/config/env/.env.deploy
+    depends_on:
+      - webserver
+
+volumes:
+  static-files:
+  uwsgi-socket:

@@ -60,8 +60,20 @@ RUN pip install --no-cache-dir SQLAlchemy==1.4.11
 # [alternative]: copy local copy of pybossa to the container
 COPY --chown=pybossa:pybossa ./ ${APP_PATH}
 
+# [alternative]: copy only relevant local copy of pybossa to the container
+# COPY --chown=pybossa:pybossa ./test ${APP_PATH}/test
+# COPY --chown=pybossa:pybossa ./pybossa ${APP_PATH}/pybossa
+# COPY --chown=pybossa:pybossa ./app_context_rqworker.py \
+#     ./cli.py \
+#     ./run.py \
+#     ./warm.py \
+#     ${APP_PATH}/
+
 # copy pybossa settings files to pybossa project
-COPY --chown=pybossa:pybossa docker/config/pybossa/settings_local.py ${APP_PATH}/settings_local.py
+COPY --chown=pybossa:pybossa \
+    docker/config/pybossa/settings_local.py \
+    docker/config/pybossa/settings_test.py \
+    ${APP_PATH}/
 
 
 FROM dependencies AS pybossa-scheduler
@@ -89,6 +101,7 @@ FROM dependencies AS pybossa-server-dev
 LABEL ch.citizenscience.env="DEV"
 
 EXPOSE 5000
+EXPOSE 5001
 
 CMD ["python", "run.py"]
 

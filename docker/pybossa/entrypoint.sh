@@ -19,13 +19,11 @@ fi
 
 # populate postgres database with pybossa tables if not existent
 if [ "${DB_EXISTS}" = false ] ; then
-    echo "Postgres database population needed!"
-    echo "Initialization of postgres database..."
+    echo -e "Postgres database population needed! \nInitialization of postgres database..."
     python /app/pybossa/cli.py db_create
-    echo "...done"
+    echo -e "Initialization successfull"
 else 
-    echo "Postgres database already populated with pybossa tables!"
-    echo "-> no database initalization needed."
+    echo -e "Postgres database already populated with pybossa tables! \n -> no database initalization needed."
 fi
 
 # migrate to new database layout (if applicable)

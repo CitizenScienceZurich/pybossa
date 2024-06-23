@@ -1,10 +1,9 @@
 upstream backend {
-        server ${HOST_DEV}:5000;
-        # server ${HOST_BACKEND}:80;
+        server pybossa-server:5000;
     }
 
 upstream pgadmin4 {
-        server ${HOST_PGADMIN}:8080;
+        server pgadmin:8080;
 }
 
 
