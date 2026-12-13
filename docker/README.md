@@ -54,7 +54,7 @@ The Dockerfile `docker/pybossa/Dockerfile` has these stages: `base` (python 3.8-
 
 ```
 compose.yml               all shared services
-compose.override.yml      dev (auto-loaded): server-dev target, source + uploads mounts, .env.dev
+compose.override.yml      dev (auto-loaded): server-dev target, uploads mount, .env.dev
 compose.deploy.yml        deploy: uWSGI server, webserver, .env.deploy
 .dockerignore
 docker/
@@ -91,7 +91,7 @@ docker compose build
 docker compose up -d
 docker compose logs -f pybossa-worker     # first start: DB schema creation
 ```
-Open `http://localhost` (PyBossa) and `http://localhost/pgadmin4/`. `./pybossa` and `./test` are bind-mounted into `pybossa-server`, and the Flask dev server reloads on change. The worker and scheduler run the code baked into the image, so rebuild them after changing job code.
+Open `http://localhost` (PyBossa) and `http://localhost/pgadmin4/`. Only `./uploads` is bind-mounted. The source code is baked into the images, so rebuild (`docker compose up -d --build`) after code changes.
 
 Tests: `docker compose exec pybossa-server nosetests test/` (uses `settings_test.py`).
 
@@ -114,4 +114,5 @@ On OpenStack, first set `{ "mtu": 1450 }` in `/etc/docker/daemon.json` ([details
 ## Known issues
 
 - The `postgresql.conf`/`pg_hba.conf` files are mounted but not loaded, because `postgres` has no `-c config_file=…` command.
+- `docker/config/proxy/templates/nginx.conf.template.dev` is mid-change: it contains an empty `upstream` block, so the dev proxy does not start, and it now routes only `/pybossa`, while the Flask dev server serves at `/`.
 - `settings_local.py` and `uwsgi/pybossa.ini` are required by the Dockerfile but gitignored, so a fresh clone does not build until they are created.

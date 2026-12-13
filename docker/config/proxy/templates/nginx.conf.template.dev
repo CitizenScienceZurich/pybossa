@@ -6,6 +6,8 @@ upstream pgadmin4 {
         server pgadmin:8080;
 }
 
+upstream 
+
 
 server {
     listen 80;
@@ -21,7 +23,7 @@ server {
         proxy_redirect off;
     }
 
-    location / {
+    location /pybossa {
         proxy_pass http://backend;
         proxy_buffering     off;
         proxy_set_header    X-Real-IP           $remote_addr;

@@ -2,9 +2,7 @@ services:
   pybossa-server:
     image: pybossa:server-dev
     volumes:
-      - ./uploads:/app/pybossa/uploads
-      - ./pybossa:/app/pybossa/pybossa
-      - ./test:/app/pybossa/test
+      - ./uploads:/app/uploads
     build: 
       context: ./
       dockerfile: ./docker/pybossa/Dockerfile
@@ -27,5 +25,4 @@ services:
       - NGINX_ENVSUBST_TEMPLATE_SUFFIX=.template.dev
     depends_on:
       - pybossa-server
-  
   
