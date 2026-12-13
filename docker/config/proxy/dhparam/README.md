@@ -1,7 +1,9 @@
-### Diffie-Hellmann key for nginx ssl configuration
+### Diffie-Hellman parameters for nginx TLS
 
-Run the following command to create a Diffie-Hellmann key for the ssl certificate in [_config/nginx/dhparam_](config/nginx/dhparam)
+Only needed when the HTTPS block in `docker/config/proxy/templates/nginx.conf.template` is enabled. From the repo root:
 
 ``` shell
-$ sudo openssl dhparam -out <czs-proxy-path>/config/nginx/dhparam/dhparam-2048.pem 2048
+openssl dhparam -out docker/config/proxy/dhparam/dhparam-2048.pem 2048
 ```
+
+The file is gitignored.

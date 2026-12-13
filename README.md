@@ -1,3 +1,5 @@
+> **CSZ fork:** this fork adds a Docker Compose setup (PyBossa, PostgreSQL, Redis, workers, nginx) for local development and single-host deployment. See [docker/README.md](docker/README.md). Everything else below is the upstream PyBossa README.
+
 [![Scifabric](https://img.shields.io/badge/made%20by-scifabric-blue.svg)](https://scifabric.com/)
 [![Build Status](https://circleci.com/gh/Scifabric/pybossa/tree/master.svg?style=shield)](https://circleci.com/gh/Scifabric/pybossa)
  [![Coverage Status](https://img.shields.io/coveralls/Scifabric/pybossa.svg)](https://coveralls.io/r/Scifabric/pybossa?branch=master)
